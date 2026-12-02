@@ -5,7 +5,8 @@ Prototype: indtast en dansk adresse → find ud af, om der er (pligt til) en gru
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm test           # unit-tests for tekstanalysen
+npm test           # unit-tests
+npm run eval       # mål svarkortet mod data/facit.csv (kræver npm run dev), se docs/plan-a.md
 ```
 
 Virker uden nogen nøgler. Kopiér `.env.example` til `.env.local` for at slå flere kilder til.

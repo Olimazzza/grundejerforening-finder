@@ -4,6 +4,7 @@ import { getDb } from "./db";
 import type { Utm } from "./geo";
 import type { GfAnalysis } from "./lokalplan-text";
 import { analyzePlanDocument, containsPoint, lokalplanerAt, type Lokalplan } from "./plandata";
+import { assess, type Verdict } from "./verdict";
 
 export type PlanResult = Omit<Lokalplan, "geometry"> & {
   analysis: GfAnalysis | null;
@@ -30,6 +31,7 @@ export type LookupResult = {
   plans: PlanResult[];
   cvr: { enabled: boolean; candidates: CvrResult[]; error?: string };
   submissions: Submission[];
+  verdict: Verdict;
 };
 
 const MAX_PLANS_ANALYZED = 3;
@@ -43,7 +45,8 @@ export async function lookup(point: Utm, postnummer?: string): Promise<LookupRes
 
   const [planResults, cvr] = await Promise.all([analyzePlans(plans), cvrCandidates(point, plans, postnummer)]);
 
-  return { plans: planResults, cvr, submissions: nearbySubmissions(point, plans) };
+  const submissions = nearbySubmissions(point, plans);
+  return { plans: planResults, cvr, submissions, verdict: assess(planResults, cvr.candidates, submissions) };
 }
 
 async function analyzePlans(plans: Lokalplan[]): Promise<PlanResult[]> {

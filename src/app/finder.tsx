@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import type { AddressHit } from "@/lib/address";
 import type { LookupResult, PlanResult } from "@/lib/lookup";
+import type { Evidence, Tier, Verdict } from "@/lib/verdict";
 
 type Props = { autocomplete: boolean; cvrEnabled: boolean };
 
@@ -126,41 +127,11 @@ export default function Finder({ autocomplete, cvrEnabled }: Props) {
 }
 
 function Results({ result, address, cvrEnabled }: { result: LookupResult; address: AddressHit; cvrEnabled: boolean }) {
-  const { plans, cvr, submissions } = result;
-  const required = plans.find((p) => p.analysis?.membershipRequired);
-  const names = [...new Set(plans.flatMap((p) => p.analysis?.nameCandidates ?? []))];
-  const deklaration = plans.some((p) => p.analysis?.mentionsDeklaration);
-  const insideCvr = cvr.candidates.filter((c) => c.insidePlan);
+  const { plans, cvr, submissions, verdict } = result;
 
   return (
     <div className="mt-8 space-y-6">
-      <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-        <h2 className="text-sm font-medium uppercase tracking-wider text-zinc-500">Konklusion</h2>
-        <p className="mt-2 text-lg font-medium">{verdict(plans, required, submissions.length, insideCvr.length)}</p>
-        {(names.length > 0 || submissions.length > 0 || insideCvr.length > 0) && (
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {submissions.map((s) => (
-              <Chip key={`s${s.id}`} tone="strong">{s.name} · indberettet</Chip>
-            ))}
-            {insideCvr.map((c) => (
-              <Chip key={c.cvr} tone="strong">{c.name} · CVR i området</Chip>
-            ))}
-            {names.map((n) => (
-              <Chip key={n}>{n} · nævnt i lokalplan</Chip>
-            ))}
-          </ul>
-        )}
-        {deklaration && (
-          <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-400">
-            Lokalplanen henviser til en tinglyst deklaration om foreningen. Navnet står typisk i servitutten — søg
-            ejendommen frem på{" "}
-            <a className="text-emerald-700 underline dark:text-emerald-400" href="https://www.tinglysning.dk" target="_blank" rel="noreferrer">
-              tinglysning.dk
-            </a>
-            .
-          </p>
-        )}
-      </section>
+      <VerdictCard verdict={verdict} />
 
       {submissions.length > 0 && (
         <Section title="Indberettet af brugere">
@@ -232,14 +203,99 @@ function Results({ result, address, cvrEnabled }: { result: LookupResult; addres
   );
 }
 
-function verdict(plans: PlanResult[], required: PlanResult | undefined, submissions: number, insideCvr: number): string {
-  if (submissions > 0) return "Brugere har indberettet en forening for området.";
-  if (required && insideCvr > 0)
-    return `Lokalplan ${required.plannr} kræver medlemskab, og der er en registreret forening i området.`;
-  if (required) return `Lokalplan ${required.plannr} (${required.kommunenavn}) stiller krav om medlemskab af en grundejerforening.`;
-  if (insideCvr > 0) return "Der er en registreret forening i lokalplanområdet.";
-  if (plans.length === 0) return "Ingen lokalplan dækker adressen — vi kan ikke afgøre det automatisk.";
-  return "Lokalplanen nævner ikke medlemspligt. Der kan stadig være en forening via tinglyst deklaration.";
+const DUTY_TEXT: Record<Verdict["duty"]["value"], string> = {
+  påkrævet: "Lokalplanen kræver medlemskab af en grundejerforening.",
+  "ikke fundet": "Lokalplanen nævner ikke medlemspligt. Der kan stadig være pligt via en tinglyst deklaration.",
+  ukendt: "Kan ikke afgøres automatisk: ingen lokalplan dækker adressen, eller planen kunne ikke læses.",
+};
+
+const TIER: Record<Tier, { label: string; help: string; tone: string }> = {
+  A: {
+    label: "Grad A · to kilder er enige",
+    help: "To uafhængige kilder peger på samme forening. Bekræft alligevel med foreningen før salgsopstillingen.",
+    tone: "bg-emerald-100 text-emerald-900 dark:bg-emerald-900/50 dark:text-emerald-100",
+  },
+  B: {
+    label: "Grad B · én stærk kilde",
+    help: "Én kilde peger på foreningen. Tjek navnet i den tinglyste deklaration eller hos foreningen.",
+    tone: "bg-sky-100 text-sky-900 dark:bg-sky-900/50 dark:text-sky-100",
+  },
+  C: {
+    label: "Grad C · kun et hint",
+    help: "Svage spor, f.eks. en forening i samme postnummer. Brug det som udgangspunkt for at spørge, ikke som svar.",
+    tone: "bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-100",
+  },
+  D: {
+    label: "Grad D · ukendt",
+    help: "Ingen kandidat fundet. Slå ejendommen op på tinglysning.dk og se servitutterne.",
+    tone: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
+  },
+};
+
+function VerdictCard({ verdict }: { verdict: Verdict }) {
+  const { duty, identity } = verdict;
+  const tier = TIER[identity.tier];
+  return (
+    <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div>
+          <h2 className="text-sm font-medium uppercase tracking-wider text-zinc-500">Medlemspligt</h2>
+          <p className="mt-2 text-lg font-medium">{duty.value === "påkrævet" ? "Ja" : duty.value === "ikke fundet" ? "Ikke fundet" : "Ukendt"}</p>
+          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{DUTY_TEXT[duty.value]}</p>
+          <EvidenceList items={duty.evidence} />
+        </div>
+
+        <div>
+          <h2 className="text-sm font-medium uppercase tracking-wider text-zinc-500">Forening</h2>
+          <p className="mt-2 text-lg font-medium">{identity.name ?? "Ikke fundet"}</p>
+          <span className={`mt-1 inline-block rounded px-2 py-0.5 text-xs font-medium ${tier.tone}`}>{tier.label}</span>
+          <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+            {identity.ambiguous && "Flere foreninger står lige stærkt, så graden er sat ned. "}
+            {tier.help}
+          </p>
+          <EvidenceList items={identity.evidence} />
+          {identity.others.length > 0 && (
+            <p className="mt-2 text-xs text-zinc-500">Andre kandidater: {identity.others.join(", ")}</p>
+          )}
+        </div>
+      </div>
+
+      {duty.deklaration && (
+        <p className="mt-5 text-sm text-zinc-600 dark:text-zinc-400">
+          Lokalplanen henviser til en tinglyst deklaration om foreningen. Navnet står typisk i servitutten. Søg
+          ejendommen frem på{" "}
+          <a className="text-emerald-700 underline dark:text-emerald-400" href="https://www.tinglysning.dk" target="_blank" rel="noreferrer">
+            tinglysning.dk
+          </a>
+          .
+        </p>
+      )}
+      <p className="mt-5 border-t border-zinc-200 pt-3 text-xs text-zinc-500 dark:border-zinc-800">
+        Vejledende opslag baseret på offentlige data. Ikke juridisk rådgivning. Bekræft altid oplysningerne med foreningen
+        eller den tinglyste deklaration, før de bruges i en salgsopstilling.
+      </p>
+    </section>
+  );
+}
+
+function EvidenceList({ items }: { items: Evidence[] }) {
+  if (!items.length) return null;
+  return (
+    <ul className="mt-3 space-y-2 text-sm">
+      {items.map((e, i) => (
+        <li key={i} className="rounded bg-zinc-50 p-2 dark:bg-zinc-800">
+          {e.url ? (
+            <a className="text-emerald-700 underline dark:text-emerald-400" href={e.url} target="_blank" rel="noreferrer">
+              {e.label}
+            </a>
+          ) : (
+            <span>{e.label}</span>
+          )}
+          {e.snippet && <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">…{highlight(e.snippet)}…</p>}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function PlanItem({ plan }: { plan: PlanResult }) {
@@ -336,18 +392,6 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <h2 className="mb-3 text-sm font-medium uppercase tracking-wider text-zinc-500">{title}</h2>
       {children}
     </section>
-  );
-}
-
-function Chip({ children, tone }: { children: React.ReactNode; tone?: "strong" }) {
-  return (
-    <li
-      className={`rounded-full px-3 py-1 text-sm ${
-        tone ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-900/50 dark:text-emerald-100" : "bg-zinc-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200"
-      }`}
-    >
-      {children}
-    </li>
   );
 }
 

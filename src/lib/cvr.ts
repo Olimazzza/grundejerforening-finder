@@ -9,7 +9,6 @@ export type CvrCandidate = {
   name: string;
   address: string;
   postnummer: string;
-  co: string | null;
   branchekode: string | null;
   status: string | null;
 };
@@ -27,7 +26,6 @@ type CvrAddress = {
   bogstavFra?: string;
   postnummer?: number;
   postdistrikt?: string;
-  conavn?: string;
 };
 
 type CvrHit = {
@@ -44,7 +42,11 @@ type CvrHit = {
   };
 };
 
-/** Active associations with a housing-association-like name in the given postal codes. */
+/**
+ * Active associations with a housing-association-like name in the given postal codes.
+ * The c/o name is deliberately not requested: it is usually a private person (the chairman),
+ * and we only ever show the association itself.
+ */
 export async function findAssociationsInPostcodes(postnumre: string[]): Promise<CvrCandidate[]> {
   if (!cvrConfigured() || !postnumre.length) return [];
   const meta = "Vrvirksomhed.virksomhedMetadata";
@@ -77,7 +79,6 @@ export async function findAssociationsInPostcodes(postnumre: string[]): Promise<
       name: m.nyesteNavn?.navn ?? "(uden navn)",
       address: `${street}, ${a.postnummer ?? ""} ${a.postdistrikt ?? ""}`.trim(),
       postnummer: String(a.postnummer ?? ""),
-      co: a.conavn ?? null,
       branchekode: m.nyesteHovedbranche?.branchekode ?? null,
       status: m.sammensatStatus ?? null,
     };

@@ -1,0 +1,27 @@
+# Render Blueprint: New → Blueprint → vælg dette repo.
+# Værdier markeret sync: false udfyldes i Render-dashboardet ved første deploy.
+services:
+  - type: web
+    name: grundejerforening-finder
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      # Neon Postgres connection string (postgresql://…?sslmode=require). Påkrævet: Renders disk
+      # slettes ved hver deploy, så uden den forsvinder indberetninger og PDF-cache.
+      - key: DATABASE_URL
+        sync: false
+      # Kodeord til hele appen. Render genererer et tilfældigt; se det under Environment.
+      - key: APP_PASSWORD
+        generateValue: true
+      - key: DATAFORSYNINGEN_TOKEN
+        sync: false
+      - key: CVR_USER
+        sync: false
+      - key: CVR_PASSWORD
+        sync: false

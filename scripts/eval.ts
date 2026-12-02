@@ -3,6 +3,9 @@
 //   npm run dev            (in another terminal)
 //   npm run eval           (or: node scripts/eval.ts [path/to/facit.csv])
 //
+// Against the Render deployment:
+//   EVAL_BASE_URL=https://<app>.onrender.com EVAL_PASSWORD=<APP_PASSWORD> npm run eval
+//
 // Goes through the real HTTP API, so it measures exactly what a user would see. Sequential on
 // purpose: Plandata can take 20–30 s per lookup and Nominatim allows 1 request per second.
 // Per-row results are written to data/eval/<timestamp>.json for digging into the misses.
@@ -14,11 +17,15 @@ import type { AddressHit } from "../src/lib/address.ts";
 import type { LookupResult } from "../src/lib/lookup.ts";
 import type { Verdict } from "../src/lib/verdict.ts";
 
-const BASE = process.env.EVAL_BASE_URL ?? "http://localhost:3000";
+const BASE = process.env.EVAL_BASE_URL ?? "http://127.0.0.1:3000";
 const file = process.argv[2] ?? path.join("data", "facit.csv");
+// Set when measuring against a password-protected deployment (APP_PASSWORD on Render).
+const headers: Record<string, string> = process.env.EVAL_PASSWORD
+  ? { Authorization: `Basic ${Buffer.from(`eval:${process.env.EVAL_PASSWORD}`).toString("base64")}` }
+  : {};
 
 async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url, { signal: AbortSignal.timeout(90_000) });
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(90_000) });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
   return data as T;

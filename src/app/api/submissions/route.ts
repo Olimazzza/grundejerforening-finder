@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   if (website && !/^https?:\/\//i.test(website)) {
     return Response.json({ error: "Hjemmeside skal starte med http(s)://" }, { status: 400 });
   }
-  addSubmission({
+  await addSubmission({
     point: { x: b.x, y: b.y },
     planid: typeof b.planid === "number" ? b.planid : null,
     address,

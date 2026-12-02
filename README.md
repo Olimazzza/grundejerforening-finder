@@ -32,5 +32,17 @@ adresse ligger nemlig typisk inden for det område, den dækker.
 - Lokalplaner nævner sjældent foreningens **navn**, kun **pligten**. Det stærkeste signal for navnet er
   tinglyste servitutter (Tinglysning system-til-system kræver aftale + OCES-certifikat) — oplagt fase 2.
 - Bump `ANALYSIS_VERSION` i `lokalplan-text.ts`, når heuristikken ændres, så cachen genberegnes.
-- SQLite på lokal disk duer ikke på serverless hosting — skift til Postgres før deploy.
+- Lokalt bruges SQLite (`data/gf.db`). Sæt `DATABASE_URL`, så bruges Postgres i stedet (påkrævet på Render).
 - c/o-navne fra CVR er ofte privatpersoner (GDPR) — overvej hvad der vises offentligt.
+
+## Deploy på Render
+
+1. Opret en gratis Postgres-database på [Neon](https://neon.tech) (region Frankfurt) og kopiér connection string.
+2. I Render: **New → Blueprint**, vælg GitHub-repoet. `render.yaml` opretter web-servicen.
+3. Udfyld `DATABASE_URL` og evt. `DATAFORSYNINGEN_TOKEN`, `CVR_USER`, `CVR_PASSWORD`.
+4. `APP_PASSWORD` genereres automatisk. Find det under **Environment** og del det med testbrugerne
+   (brugernavn er ligegyldigt). Tabellerne oprettes ved første opslag.
+
+Gratis-planen går i dvale efter 15 minutters inaktivitet, så første opslag derefter tager cirka et minut ekstra.
+
+Mål mod den deployede app: `EVAL_BASE_URL=https://<app>.onrender.com EVAL_PASSWORD=<kode> npm run eval`.

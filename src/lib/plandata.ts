@@ -1,5 +1,5 @@
 import { extractText, getDocumentProxy } from "unpdf";
-import { getDb } from "./db";
+import { getStore } from "./db";
 import type { Utm } from "./geo";
 import { ANALYSIS_VERSION, analyzeLokalplanText, type GfAnalysis } from "./lokalplan-text";
 
@@ -67,12 +67,10 @@ export async function lokalplanerAt({ x, y }: Utm): Promise<Lokalplan[]> {
 
 /** Download the plan PDF and look for grundejerforening provisions. Cached per document. */
 export async function analyzePlanDocument(doklink: string): Promise<GfAnalysis> {
-  const db = getDb();
+  const store = await getStore();
   const key = `v${ANALYSIS_VERSION}:${doklink}`;
-  const cached = db.prepare("SELECT result FROM pdf_analysis WHERE doklink = ?").get(key) as
-    | { result: string }
-    | undefined;
-  if (cached) return JSON.parse(cached.result) as GfAnalysis;
+  const cached = await store.getAnalysis(key);
+  if (cached) return JSON.parse(cached) as GfAnalysis;
 
   const res = await fetch(doklink, { signal: AbortSignal.timeout(30000) });
   if (!res.ok) throw new Error(`PDF ${res.status}`);
@@ -80,7 +78,7 @@ export async function analyzePlanDocument(doklink: string): Promise<GfAnalysis> 
   const { text } = await extractText(pdf, { mergePages: true });
   const result = analyzeLokalplanText(text);
 
-  db.prepare("INSERT OR REPLACE INTO pdf_analysis (doklink, result) VALUES (?, ?)").run(key, JSON.stringify(result));
+  await store.putAnalysis(key, JSON.stringify(result));
   return result;
 }
 

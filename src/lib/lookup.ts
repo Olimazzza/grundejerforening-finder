@@ -1,6 +1,6 @@
 import { hasAutocomplete, searchAddresses } from "./address";
 import { cvrConfigured, findAssociationsInPostcodes, type CvrCandidate } from "./cvr";
-import { getDb } from "./db";
+import { getStore, type SubmissionRow } from "./db";
 import type { Utm } from "./geo";
 import type { GfAnalysis } from "./lokalplan-text";
 import { analyzePlanDocument, containsPoint, lokalplanerAt, type Lokalplan } from "./plandata";
@@ -17,15 +17,7 @@ export type CvrResult = CvrCandidate & {
   distanceM: number | null;
 };
 
-export type Submission = {
-  id: number;
-  name: string;
-  cvr: string | null;
-  website: string | null;
-  note: string | null;
-  address: string;
-  created_at: string;
-};
+export type Submission = SubmissionRow;
 
 export type LookupResult = {
   plans: PlanResult[];
@@ -45,7 +37,7 @@ export async function lookup(point: Utm, postnummer?: string): Promise<LookupRes
 
   const [planResults, cvr] = await Promise.all([analyzePlans(plans), cvrCandidates(point, plans, postnummer)]);
 
-  const submissions = nearbySubmissions(point, plans);
+  const submissions = await nearbySubmissions(point, plans);
   return { plans: planResults, cvr, submissions, verdict: assess(planResults, cvr.candidates, submissions) };
 }
 
@@ -94,24 +86,12 @@ async function cvrCandidates(point: Utm, plans: Lokalplan[], postnummer?: string
   }
 }
 
-function nearbySubmissions(point: Utm, plans: Lokalplan[]): Submission[] {
-  const db = getDb();
-  const planIds = plans.map((p) => p.planid);
-  const r = SUBMISSION_RADIUS_M;
-  const rows = db
-    .prepare(
-      `SELECT id, name, cvr, website, note, address, created_at, planid, x, y FROM submission
-       WHERE planid IN (SELECT value FROM json_each(?))
-          OR (x BETWEEN ? AND ? AND y BETWEEN ? AND ?)
-       ORDER BY created_at DESC LIMIT 20`,
-    )
-    .all(JSON.stringify(planIds), point.x - r, point.x + r, point.y - r, point.y + r) as (Submission & Utm)[];
-  return rows.map(({ id, name, cvr, website, note, address, created_at }) => ({
-    id, name, cvr, website, note, address, created_at,
-  }));
+async function nearbySubmissions(point: Utm, plans: Lokalplan[]): Promise<Submission[]> {
+  const store = await getStore();
+  return store.submissionsNear(plans.map((p) => p.planid), point, SUBMISSION_RADIUS_M);
 }
 
-export function addSubmission(input: {
+export async function addSubmission(input: {
   point: Utm;
   planid: number | null;
   address: string;
@@ -119,19 +99,12 @@ export function addSubmission(input: {
   cvr?: string;
   website?: string;
   note?: string;
-}): void {
-  getDb()
-    .prepare(
-      "INSERT INTO submission (planid, x, y, address, name, cvr, website, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-    )
-    .run(
-      input.planid,
-      input.point.x,
-      input.point.y,
-      input.address,
-      input.name,
-      input.cvr || null,
-      input.website || null,
-      input.note || null,
-    );
+}): Promise<void> {
+  const store = await getStore();
+  await store.addSubmission({
+    ...input,
+    cvr: input.cvr || null,
+    website: input.website || null,
+    note: input.note || null,
+  });
 }

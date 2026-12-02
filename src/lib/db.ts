@@ -45,7 +45,10 @@ export function getStore(): Promise<Store> {
 
 async function postgresStore(url: string): Promise<Store> {
   const { default: postgres } = await import("postgres");
-  const sql = postgres(url, { max: 5, idle_timeout: 30, onnotice: () => {} });
+  // Neon's pooled URL (-pooler) goes through PgBouncer in transaction mode, where named
+  // prepared statements can collide across clients, so turn them off there.
+  const pooled = new URL(url).hostname.includes("-pooler");
+  const sql = postgres(url, { max: 5, idle_timeout: 30, prepare: !pooled, onnotice: () => {} });
   await sql`
     CREATE TABLE IF NOT EXISTS pdf_analysis (
       doklink    TEXT PRIMARY KEY,

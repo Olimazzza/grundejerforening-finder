@@ -11,6 +11,8 @@
     "eval": "node scripts/eval.ts"
   },
   "dependencies": {
+    "@neon/config": "^1.14.14",
+    "@neon/env": "^2.1.17",
     "next": "^16.4.6",
     "postgres": "^4.2.0",
     "proj4": "^2.22.0",

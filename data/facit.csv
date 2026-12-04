@@ -1,1 +1,51 @@
 id;adresse;pligt;navn;cvr;kilde;kilde_url;verificeret;omraade;planperiode;noter
+1;Vibyvej 53, 8230 Åbyhøj;;;;;;;by;1977-2000;Lokalplan 487 Boligområde mellem Søren Frichs Vej og Vibyvej i Åby (1995)
+2;Lokesvej 11B, 8230 Åbyhøj;;;;;;;by;efter 2000;Lokalplan 0990 Blandet byområde ved Lokesvej Åby (2015)
+3;Sifsgade 51, 8230 Åbyhøj;;;;;;;by;efter 2000;Lokalplan 1032 Blandet byområde ved Søren Frichs Vej og Lokesvej i Åbyhøj. (2017)
+4;Søren Frichs Vej 57D, 8230 Åbyhøj;;;;;;;by;efter 2000;Lokalplan 0990 Blandet byområde ved Lokesvej Åby (2015)
+5;Åbyhøjgård 46, 8230 Åbyhøj;;;;;;;by;efter 2000;Lokalplan 774 Boligområde ved Snapagervej i Åby (2006)
+6;Silkeborgvej 262C, 8230 Åbyhøj;;;;;;;by;efter 2000;Lokalplan 779 Område til boliger og liberale erhverv ved Silkeborgvej i Åbyhøj (2006)
+7;Njordsgade 6, 8230 Åbyhøj;;;;;;;by;efter 2000;Lokalplan 1032 Blandet byområde ved Søren Frichs Vej og Lokesvej i Åbyhøj. (2017)
+8;Thorsvej 12C, 8230 Åbyhøj;;;;;;;by;efter 2000;Lokalplan 0993 Område til bolig- og erhvervsformål ved Thorsvej i Åbyhøj (2016)
+9;Bakke Allé 15G, 8230 Åbyhøj;;;;;;;by;efter 2000;Lokalplan 836 Boligområde ved Bakke Allé i Åbyhøj (2010)
+10;Tousvej 87, 8230 Åbyhøj;;;;;;;by;1977-2000;Lokalplan 487 Boligområde mellem Søren Frichs Vej og Vibyvej i Åby (1995)
+11;Klamsagervej 7, 8230 Åbyhøj;;;;;;;by;1977-2000;Lokalplan 116 Erhvervsområde boligområde og område til offentlige formål ved Viby Ringvej i Åby (1981)
+12;Tousparken 19, 8230 Åbyhøj;;;;;;;by;før 1977;Lokalplan AA_2 Område til parcelhuse etageboliger mellem Åbyvej og Tousparken i Åby (1951)
+13;Åbyvej 96, 8230 Åbyhøj;;;;;;;by;1977-2000;Lokalplan 481 Landsbyen Åby (1993)
+14;Gårdagervej 7, 8230 Åbyhøj;;;;;;;by;1977-2000;Lokalplan 481 Landsbyen Åby (1993)
+15;Anker Jensens Vej 2C, 8230 Åbyhøj;;;;;;;by;1977-2000;Lokalplan 264 Boligområde ved Tousvej – Åbyvej i Åby (1986)
+16;Nordrevej 68, 8230 Åbyhøj;;;;;;;by;1977-2000;Lokalplan 175 Bolig- og centerområde ved Nordrevej i Åbyhøj (1987)
+17;Sylbækvej 1C, 8230 Åbyhøj;;;;;;;by;1977-2000;Lokalplan 116 Erhvervsområde boligområde og område til offentlige formål ved Viby Ringvej i Åby (1981)
+18;Trygsvej 2B, 8230 Åbyhøj;;;;;;;by;1977-2000;Lokalplan 175 Bolig- og centerområde ved Nordrevej i Åbyhøj (1987)
+19;Harald Kiddes Vej 3, 8230 Åbyhøj;;;;;;;by;ingen plan;ingen lokalplan
+20;Haveforeningen Enghave 84, 8230 Åbyhøj;;;;;;;by;ingen plan;ingen lokalplan
+21;Johannes Ewalds Vej 25, 8230 Åbyhøj;;;;;;;by;ingen plan;ingen lokalplan
+22;Christian Winthers Vej 28, 8230 Åbyhøj;;;;;;;by;ingen plan;ingen lokalplan
+23;Kamma Rahbeks Vej 5, 8230 Åbyhøj;;;;;;;by;ingen plan;ingen lokalplan
+24;Korsagervej 8, 8230 Åbyhøj;;;;;;;by;før 1977;Lokalplan AA_1 Område til parcelhuse etageboliger mellem Åbyvej og Tousparken i Åby (1946)
+25;Henrik Hertz Vej 69, 8230 Åbyhøj;;;;;;;by;før 1977;Lokalplan AA_2 Område til parcelhuse etageboliger mellem Åbyvej og Tousparken i Åby (1951)
+26;Sørens Toft 10, 8362 Hørning;;;;;;;by;1977-2000;Lokalplan 02 – Hørning Brunhøj (1978)
+27;Nørregårds Alle 104, 8362 Hørning;;;;;;;by;efter 2000;Lokalplan 1070 Boligområde Elmely mv. nord for Blegindvej (2014)
+28;Kærvej 2, 8362 Hørning;;;;;;;by;efter 2000;Lokalplan 44 – Hørning Kærvej/Blegindvej (2006)
+29;Spongbækken 51, 8362 Hørning;;;;;;;by;1977-2000;Lokalplan 05 – Hørning Spongbækken (1986)
+30;Æblehaven 45B, 8362 Hørning;;;;;;;by;1977-2000;Lokalplan 06 – Hørning Æblehaven 1+2 (1986)
+31;Søtoften 7, 8362 Hørning;;;;;;;by;1977-2000;Lokalplan 28 – Hørning Søtoften (1999)
+32;Elmelunden 2, 8362 Hørning;;;;;;;by;efter 2000;Lokalplan 1070 Boligområde Elmely mv. nord for Blegindvej (2014)
+33;Skovsgårdsvænget 13, 8362 Hørning;;;;;;;by;1977-2000;Lokalplan 26 – Hørning Skovsgårdsvænget/Skovsgårdsparken (1998)
+34;Vester Alle 35, 8362 Hørning;;;;;;;by;1977-2000;Lokalplan 21 – Hørning Vester Alle/Seniorbo (1997)
+35;Østergårds Alle 85, 8362 Hørning;;;;;;;by;efter 2000;Lokalplan 45 – Gl. Hørning Område til boliger ved Herredsvejen i Hørning (2006)
+36;Ahornvænget 37, 8362 Hørning;;;;;;;by;før 1977;Lokalplan BP 4 – Hørning Fugle- og kornkvarteret (1972)
+37;Møllevænget 35, 8362 Hørning;;;;;;;by;før 1977;Lokalplan BP 3_TL – Hørning Møllevænget (1976)
+38;Lupinvænget 8, 8362 Hørning;;;;;;;by;før 1977;Lokalplan BP 4 – Hørning Fugle- og kornkvarteret (1972)
+39;Møllevej 8C, 8362 Hørning;;;;;;;by;før 1977;Lokalplan BP 3_TL – Hørning Møllevænget (1976)
+40;Højgårdsvej 31, 8362 Hørning;;;;;;;by;før 1977;Lokalplan BP 3 – Hørning Mølleparken (1967)
+41;Agerskovvej 18, 8362 Hørning;;;;;;;by;1977-2000;Lokalplan 08 – Hørning Agerskovvej (1987)
+42;Grønningen 15, 8362 Hørning;;;;;;;by;1977-2000;Lokalplan 07 – Hørning Højgårdsvej AAB (1986)
+43;Herredsvejen 12, 8362 Hørning;;;;;;;by;1977-2000;Lokalplan 08 – Hørning Agerskovvej (1987)
+44;Langballevej 8, 8362 Hørning;;;;;;;by;ingen plan;ingen lokalplan
+45;Åbakken 1F, 8362 Hørning;;;;;;;by;ingen plan;ingen lokalplan
+46;Violvænget 2, 8362 Hørning;;;;;;;by;ingen plan;ingen lokalplan
+47;Mosevej 1, 8362 Hørning;;;;;;;by;ingen plan;ingen lokalplan
+48;Adslev Skovvej 4, 8362 Hørning;;;;;;;by;ingen plan;ingen lokalplan
+49;Kirkevænget 37, 8362 Hørning;;;;;;;by;efter 2000;Lokalplan 37 – Hørning Kirkevænget (2003)
+50;Elgårdsmindelunden 91, 8362 Hørning;;;;;;;by;efter 2000;Lokalplan 38 – Hørning Elgårdsmindelunden/Elgårdsmindeparken (2003)

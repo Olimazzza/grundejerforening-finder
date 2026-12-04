@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { identityOutcome, parseFacit, score, wilsonLower, type FacitRow } from "./eval.ts";
+import { identityOutcome, isVerified, parseFacit, score, wilsonLower, type FacitRow } from "./eval.ts";
 import type { Tier, Verdict } from "./verdict.ts";
 
 const HEADER = "id;adresse;pligt;navn;cvr;kilde;kilde_url;verificeret;omraade;planperiode;noter";
@@ -10,6 +10,14 @@ test("parses semicolon CSV with BOM and comments", () => {
   assert.equal(rows.length, 1);
   assert.equal(rows[0].pligt, "ja");
   assert.equal(rows[0].navn, "GF Kildebakken");
+});
+
+test("empty pligt means not verified yet", () => {
+  const rows = parseFacit(`${HEADER}
+1;Kildebakken 3, 3300 Frederiksværk;;;;;;;by;1977-2000;Lokalplan 12
+`);
+  assert.equal(rows[0].pligt, "");
+  assert.equal(isVerified(rows[0]), false);
 });
 
 test("rejects bad pligt values and missing columns", () => {

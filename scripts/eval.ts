@@ -12,7 +12,7 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { GATE_A, GATE_A_MIN_N, identityOutcome, parseFacit, score, type FacitRow } from "../src/lib/eval.ts";
+import { GATE_A, GATE_A_MIN_N, identityOutcome, isVerified, parseFacit, score, type FacitRow } from "../src/lib/eval.ts";
 import type { AddressHit } from "../src/lib/address.ts";
 import type { LookupResult } from "../src/lib/lookup.ts";
 import type { Verdict } from "../src/lib/verdict.ts";
@@ -52,12 +52,14 @@ async function run(row: FacitRow): Promise<{ verdict: Verdict; matched: string }
 
 const pct = (x: number) => `${(x * 100).toFixed(0)} %`;
 
-const rows = parseFacit(readFileSync(file, "utf8"));
+const all = parseFacit(readFileSync(file, "utf8"));
+const rows = all.filter(isVerified);
 if (!rows.length) {
-  console.error(`${file} har ingen rækker endnu. Se docs/plan-a.md for hvordan facitsættet bygges.`);
+  console.error(`${file} har ingen udfyldte rækker endnu (${all.length} venter på pligt/navn). Se docs/plan-a.md.`);
   process.exit(1);
 }
-console.log(`Kører ${rows.length} adresser mod ${BASE} …\n`);
+const pending = all.length - rows.length;
+console.log(`Kører ${rows.length} adresser mod ${BASE}${pending ? ` (${pending} ikke udfyldt endnu, springes over)` : ""} …\n`);
 
 const scored: { row: FacitRow; verdict: Verdict }[] = [];
 const log: unknown[] = [];

@@ -7,8 +7,11 @@ import type { Tier, Verdict } from "./verdict.ts";
 export type FacitRow = {
   id: string;
   adresse: string;
-  /** "ja" | "nej" | "ukendt" — "ukendt" rows are left out of the duty score. */
-  pligt: "ja" | "nej" | "ukendt";
+  /**
+   * "ja" | "nej" | "ukendt" — "ukendt" rows are left out of the duty score.
+   * Empty = not verified yet: the row is skipped entirely (see isVerified).
+   */
+  pligt: "ja" | "nej" | "ukendt" | "";
   /** Empty when the address belongs to no association. */
   navn: string;
   cvr: string;
@@ -29,7 +32,9 @@ export function parseFacit(csv: string): FacitRow[] {
     const cells = line.split(";").map((c) => c.trim().replace(/^"|"$/g, ""));
     const get = (c: string) => cells[header.indexOf(c)] ?? "";
     const pligt = get("pligt").toLowerCase();
-    if (!["ja", "nej", "ukendt"].includes(pligt)) throw new Error(`Række ${i + 2}: pligt skal være ja/nej/ukendt, ikke "${pligt}"`);
+    if (!["ja", "nej", "ukendt", ""].includes(pligt)) {
+      throw new Error(`Række ${i + 2}: pligt skal være ja/nej/ukendt (eller tom, hvis ikke udfyldt), ikke "${pligt}"`);
+    }
     return {
       id: get("id") || String(i + 1),
       adresse: get("adresse"),
@@ -42,6 +47,9 @@ export function parseFacit(csv: string): FacitRow[] {
     };
   });
 }
+
+/** A row counts once someone has filled in pligt; candidate rows from sampling start empty. */
+export const isVerified = (row: FacitRow) => row.pligt !== "";
 
 export type Outcome = "rigtig" | "forkert" | "intet svar";
 

@@ -42,6 +42,14 @@ Semikolonsepareret, så den kan åbnes og gemmes direkte i dansk Excel. Linjer, 
 | `planperiode` | `før 1977`, `1977-2000`, `efter 2000` eller `ingen plan` |
 | `noter` | Fritekst. **Ingen navne på privatpersoner** |
 
+### Kandidatadresser
+
+`node scripts/sample-addresses.ts 8230 8362` trækker 25 rigtige adresser pr. postnummer (fra OpenStreetMap,
+der i Danmark er importeret fra DAR) og tilføjer dem til `facit.csv` med tomme svarfelter. De spredes på
+planer, der nævner en forening, planer der ikke gør, og adresser uden lokalplan; højst 2 pr. plan og 1 pr. vej.
+Værktøjets eget svar skrives ikke i filen. Rækker med tom `pligt` springes over af målingen, så du kan
+udfylde dem i dit eget tempo. `omraade` sættes til `by`; ret den, hvis adressen ligger på landet.
+
 ### Sådan bygges de 100 adresser
 
 1. **Fordel dem**, så resultatet ikke kun gælder én type område. Sigt efter cirka:

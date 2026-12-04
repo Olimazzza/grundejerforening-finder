@@ -36,6 +36,11 @@ async function run(row: FacitRow): Promise<{ verdict: Verdict; matched: string }
     const { hits } = await getJson<{ hits: AddressHit[] }>(`${BASE}/api/address?q=${encodeURIComponent(row.adresse)}`);
     const hit = hits[0];
     if (!hit) return { error: "adresse ikke fundet" };
+    // Bifrost always returns a best guess, e.g. "Engvej 2, 3600" for a non-existent "Engvej 10, 3300".
+    // Measuring on a different address would silently corrupt the score, so require a sure match.
+    if (hit.source === "bifrost" && hit.confidence !== "A") {
+      return { error: `adressen findes ikke præcist (bedste bud: ${hit.label})` };
+    }
     const p = new URLSearchParams({ x: String(hit.point.x), y: String(hit.point.y) });
     if (hit.postnummer) p.set("postnummer", hit.postnummer);
     const result = await getJson<LookupResult>(`${BASE}/api/lookup?${p}`);

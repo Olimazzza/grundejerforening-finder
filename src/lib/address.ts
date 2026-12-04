@@ -6,6 +6,8 @@ export type AddressHit = {
   postnummer?: string;
   point: Utm;
   source: "bifrost" | "nominatim";
+  /** Bifrost only: "A" = the input clearly names this address; "B"/"C" = a best guess. */
+  confidence?: "A" | "B" | "C";
 };
 
 // Bifrost replaced GSearch when it closed on 2026-11-26. POST-only JSON API; coordinates are
@@ -17,6 +19,7 @@ type BifrostMatch = {
   result: string;
   components?: { postcodes?: { postcode: string; city: string }[] };
   point: { type: "Point"; coordinates: [number, number] } | null;
+  meta?: { confidence?: "A" | "B" | "C" };
 };
 
 /**
@@ -76,6 +79,7 @@ async function searchBifrost(q: string, limit: number, token: string): Promise<A
       postnummer: m.components?.postcodes?.[0]?.postcode,
       point: { x, y },
       source: "bifrost" as const,
+      confidence: m.meta?.confidence,
     }];
   });
 }

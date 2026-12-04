@@ -63,7 +63,7 @@ async function cvrCandidates(point: Utm, plans: Lokalplan[], postnummer?: string
     const found = await findAssociationsInPostcodes([postnummer]);
     // Associations are often registered at the chairman's home, which usually lies inside the
     // area they cover — so geocode each and check it against the plan polygons. Only with
-    // GSearch: Nominatim's rate limit (1 req/s) makes bulk geocoding impolite.
+    // Bifrost: Nominatim's rate limit (1 req/s) makes bulk geocoding impolite.
     const geocode = hasAutocomplete();
     const candidates = await Promise.all(
       found.map(async (c, i): Promise<CvrResult> => {

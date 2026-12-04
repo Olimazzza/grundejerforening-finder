@@ -1,6 +1,6 @@
 import proj4 from "proj4";
 
-// ETRS89 / UTM zone 32N — the CRS used by Plandata, GSearch and most Danish public geodata.
+// ETRS89 / UTM zone 32N — the CRS used by Plandata, Bifrost and most Danish public geodata.
 proj4.defs("EPSG:25832", "+proj=utm +zone=32 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs");
 
 export type Utm = { x: number; y: number };

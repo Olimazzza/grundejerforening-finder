@@ -32,7 +32,7 @@ export default function Finder({ autocomplete, cvrEnabled }: Props) {
     }
   }
 
-  // Live suggestions only with GSearch; Nominatim's policy forbids per-keystroke requests.
+  // Live suggestions only with Bifrost; Nominatim's policy forbids per-keystroke requests.
   function onType(q: string) {
     setQuery(q);
     if (!autocomplete) return;
@@ -111,7 +111,7 @@ export default function Finder({ autocomplete, cvrEnabled }: Props) {
 
       {!autocomplete && (
         <p className="mt-2 text-xs text-zinc-500">
-          Tryk Søg og vælg adressen. (Tilføj en Dataforsyningen-token for live-forslag mens du skriver.)
+          Tryk Søg og vælg adressen. (Tilføj en API-nøgle til Bifrost fra Dataforsyningen for live-forslag mens du skriver.)
         </p>
       )}
 

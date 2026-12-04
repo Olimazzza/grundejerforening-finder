@@ -5,44 +5,78 @@ export type AddressHit = {
   label: string;
   postnummer?: string;
   point: Utm;
-  source: "gsearch" | "nominatim";
+  source: "bifrost" | "nominatim";
 };
 
-const GSEARCH = "https://api.dataforsyningen.dk/rest/gsearch/v2.0/husnummer";
+// Bifrost replaced GSearch when it closed on 2026-11-26. POST-only JSON API; coordinates are
+// always EPSG:25832. Docs: https://docs.dataforsyningen.dk/bifrost
+const BIFROST = "https://bifrost.dataforsyningen.dk/resolve";
 
-type GsearchHusnummer = {
-  id: string;
-  visningstekst: string;
-  postnummer: string;
-  geometri: { type: "MultiPoint"; coordinates: [number, number][] };
+type BifrostMatch = {
+  ref: { kind: string; id: string };
+  result: string;
+  components?: { postcodes?: { postcode: string; city: string }[] };
+  point: { type: "Point"; coordinates: [number, number] } | null;
 };
 
 /**
- * Address search. Uses GSearch (official DAR data, the successor of DAWA) when a
- * Dataforsyningen token is configured; otherwise falls back to OpenStreetMap Nominatim
- * so the prototype works without any keys. Nominatim's usage policy forbids
- * per-keystroke autocomplete, so the UI only calls it on submit.
+ * Address search. Uses Bifrost (official DAR data) when a Dataforsyningen API key for
+ * Bifrost is configured; otherwise falls back to OpenStreetMap Nominatim so the prototype
+ * works without any keys. Nominatim's usage policy forbids per-keystroke autocomplete,
+ * so the UI only calls it on submit.
  */
 export async function searchAddresses(q: string, limit = 8): Promise<AddressHit[]> {
-  const token = process.env.DATAFORSYNINGEN_TOKEN;
-  return token ? searchGsearch(q, limit, token) : searchNominatim(q, limit);
+  const token = bifrostToken();
+  if (!token) return searchNominatim(q, limit);
+  try {
+    return await searchBifrost(q, limit, token);
+  } catch (e) {
+    if (!(e instanceof BifrostAuthError)) throw e;
+    // A rejected key should not take address search down: switch to Nominatim for the rest
+    // of this process and turn off live suggestions (Nominatim forbids per-keystroke use).
+    console.warn(`Bifrost afviste API-nøglen (${e.status}). Bruger Nominatim indtil nøglen er rettet.`);
+    keyRejected = true;
+    return searchNominatim(q, limit);
+  }
+}
+
+let keyRejected = false;
+
+function bifrostToken(): string | undefined {
+  return keyRejected ? undefined : process.env.DATAFORSYNINGEN_TOKEN?.trim() || undefined;
 }
 
 export function hasAutocomplete(): boolean {
-  return Boolean(process.env.DATAFORSYNINGEN_TOKEN);
+  return Boolean(bifrostToken());
 }
 
-async function searchGsearch(q: string, limit: number, token: string): Promise<AddressHit[]> {
-  const url = `${GSEARCH}?q=${encodeURIComponent(q)}&limit=${limit}&token=${token}`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
-  if (!res.ok) throw new Error(`GSearch ${res.status}`);
-  const rows = (await res.json()) as GsearchHusnummer[];
-  return rows.flatMap((r) => {
-    const c = r.geometri?.coordinates?.[0];
-    if (!c) return [];
-    // GSearch answers in EPSG:25832 by default; guard in case lon/lat ever comes back.
-    const point = c[0] > 1000 ? { x: c[0], y: c[1] } : wgs84ToUtm(c[0], c[1]);
-    return [{ id: r.id, label: r.visningstekst, postnummer: r.postnummer, point, source: "gsearch" as const }];
+class BifrostAuthError extends Error {
+  constructor(readonly status: number) {
+    super(`Bifrost ${status}`);
+  }
+}
+
+async function searchBifrost(q: string, limit: number, token: string): Promise<AddressHit[]> {
+  const res = await fetch(BIFROST, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    body: JSON.stringify({ input: q.slice(0, 256), limit: Math.min(limit, 20) }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (res.status === 401 || res.status === 403) throw new BifrostAuthError(res.status);
+  if (!res.ok) throw new Error(`Bifrost ${res.status}`);
+  const { matches } = (await res.json()) as { matches: BifrostMatch[] };
+  // Only addresses (entrance = husnummer, unit = with floor/door); a bare street or town has no point to look up.
+  return matches.flatMap((m) => {
+    if (!m.point || (m.ref.kind !== "entrance" && m.ref.kind !== "unit")) return [];
+    const [x, y] = m.point.coordinates;
+    return [{
+      id: `bifrost:${m.ref.id}`,
+      label: m.result,
+      postnummer: m.components?.postcodes?.[0]?.postcode,
+      point: { x, y },
+      source: "bifrost" as const,
+    }];
   });
 }
 

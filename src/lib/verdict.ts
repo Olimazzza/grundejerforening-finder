@@ -65,7 +65,10 @@ export function assess(plans: PlanResult[], cvr: CvrResult[], submissions: Submi
   // --- Duty
   const analyzed = plans.filter((p) => p.analysis);
   const requiring = analyzed.filter((p) => p.analysis!.membershipRequired);
-  const duty: Duty = requiring.length ? "påkrævet" : analyzed.length ? "ikke fundet" : "ukendt";
+  // "Not found" is only honest when every plan covering the address was actually read: a plan
+  // that was skipped, failed, or is a scan without text could hold the provision.
+  const allRead = plans.length > 0 && plans.every((p) => p.analysis?.readable);
+  const duty: Duty = requiring.length ? "påkrævet" : allRead ? "ikke fundet" : "ukendt";
   const dutyEvidence: Evidence[] = requiring.map((p) => ({
     kind: "lokalplan",
     label: planLabel(p),

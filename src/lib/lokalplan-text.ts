@@ -1,7 +1,7 @@
 // Pure text heuristics for Danish lokalplan documents. No I/O, so it is easy to test.
 
 /** Bump when the heuristics change so cached analyses are recomputed. */
-export const ANALYSIS_VERSION = 2;
+export const ANALYSIS_VERSION = 3;
 
 export type GfAnalysis = {
   /** The plan says a grundejerforening must be created / membership is mandatory. */
@@ -14,7 +14,16 @@ export type GfAnalysis = {
   nameCandidates: string[];
   /** Short excerpts around each mention, for the user to read themselves. */
   snippets: string[];
+  /**
+   * The PDF had enough text to read. A scan without a text layer yields (almost) nothing,
+   * and "no mention found" in it means nothing — the answer must then be "ukendt".
+   */
+  readable: boolean;
 };
+
+// Real plans give 100–300 words per page; a scan without text layer gives ~0. Cover pages,
+// maps and appendices pull the average down, so the bar is low.
+const MIN_WORDS_PER_PAGE = 30;
 
 const MENTION = /grundejerforening|vejlaug|vejlav|ejerlaug|ejerforening|andelsboligforening|medlemspligt/gi;
 const REQUIRED =
@@ -53,8 +62,9 @@ function cleanName(raw: string): string | null {
   return name.length >= 3 && name.length <= 60 ? name : null;
 }
 
-export function analyzeLokalplanText(text: string): GfAnalysis {
+export function analyzeLokalplanText(text: string, pages = 1): GfAnalysis {
   const flat = text.replace(/\s+/g, " ");
+  const words = flat.split(" ").filter((w) => /[a-zæøå]{2,}/i.test(w)).length;
 
   const excerpts: string[] = [];
   let lastEnd = -1;
@@ -85,5 +95,6 @@ export function analyzeLokalplanText(text: string): GfAnalysis {
     mentionsDeklaration: DEKLARATION.test(flat),
     nameCandidates,
     snippets,
+    readable: words / Math.max(pages, 1) >= MIN_WORDS_PER_PAGE,
   };
 }

@@ -13,7 +13,7 @@ const plan = (over: Partial<NonNullable<PlanResult["analysis"]>> | null): PlanRe
   analysis:
     over === null
       ? null
-      : { membershipRequired: false, mentionsExisting: false, mentionsDeklaration: false, nameCandidates: [], snippets: [], ...over },
+      : { membershipRequired: false, mentionsExisting: false, mentionsDeklaration: false, nameCandidates: [], snippets: [], readable: true, ...over },
 });
 
 const cvr = (name: string, insidePlan: boolean, nr = "12345678"): CvrResult => ({
@@ -30,6 +30,13 @@ test("duty: required, not found, unknown", () => {
   assert.equal(assess([plan({})], [], []).duty.value, "ikke fundet");
   assert.equal(assess([plan(null)], [], []).duty.value, "ukendt");
   assert.equal(assess([], [], []).duty.value, "ukendt");
+});
+
+test("duty is unknown when a plan could not be read or was not analyzed", () => {
+  assert.equal(assess([plan({ readable: false })], [], []).duty.value, "ukendt");
+  assert.equal(assess([plan({}), { ...plan(null), planid: 2 }], [], []).duty.value, "ukendt");
+  // ...but a requirement found in one plan still counts.
+  assert.equal(assess([plan({ membershipRequired: true }), { ...plan(null), planid: 2 }], [], []).duty.value, "påkrævet");
 });
 
 test("duty evidence carries the plan snippet", () => {

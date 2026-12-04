@@ -75,8 +75,8 @@ export async function analyzePlanDocument(doklink: string): Promise<GfAnalysis> 
   const res = await fetch(doklink, { signal: AbortSignal.timeout(30000) });
   if (!res.ok) throw new Error(`PDF ${res.status}`);
   const pdf = await getDocumentProxy(new Uint8Array(await res.arrayBuffer()));
-  const { text } = await extractText(pdf, { mergePages: true });
-  const result = analyzeLokalplanText(text);
+  const { text, totalPages } = await extractText(pdf, { mergePages: true });
+  const result = analyzeLokalplanText(text, totalPages);
 
   await store.putAnalysis(key, JSON.stringify(result));
   return result;

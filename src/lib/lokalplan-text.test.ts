@@ -31,6 +31,12 @@ test("skips table-of-contents lines", () => {
 });
 
 test("plan without association", () => {
-  const a = analyzeLokalplanText("Bebyggelsen må opføres i højst 2 etager.");
-  assert.deepEqual(a, { membershipRequired: false, mentionsExisting: false, mentionsDeklaration: false, nameCandidates: [], snippets: [] });
+  const a = analyzeLokalplanText("Bebyggelsen må opføres i højst 2 etager. ".repeat(10), 1);
+  assert.deepEqual(a, { membershipRequired: false, mentionsExisting: false, mentionsDeklaration: false, nameCandidates: [], snippets: [], readable: true });
+});
+
+test("a scan without text layer is not readable", () => {
+  assert.equal(analyzeLokalplanText("  \n 3 \n  ", 12).readable, false);
+  // ~200 words per page, like a normal plan
+  assert.equal(analyzeLokalplanText("Lokalplanens bestemmelser om bebyggelse og veje. ".repeat(300), 6).readable, true);
 });

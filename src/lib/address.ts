@@ -10,6 +10,15 @@ export type AddressHit = {
   confidence?: "A" | "B" | "C";
 };
 
+/** A street suggestion while typing: picking it fills in the street and postcode, so only the number is left. */
+export type StreetHit = {
+  id: string;
+  label: string;
+  street: string;
+  postnummer: string;
+  by: string;
+};
+
 // Bifrost replaced GSearch when it closed on 2026-11-26. POST-only JSON API; coordinates are
 // always EPSG:25832. Docs: https://docs.dataforsyningen.dk/bifrost
 const BIFROST = "https://bifrost.dataforsyningen.dk/resolve";
@@ -17,7 +26,7 @@ const BIFROST = "https://bifrost.dataforsyningen.dk/resolve";
 type BifrostMatch = {
   ref: { kind: string; id: string };
   result: string;
-  components?: { postcodes?: { postcode: string; city: string }[] };
+  components?: { street?: string; postcodes?: { postcode: string; city: string }[] };
   point: { type: "Point"; coordinates: [number, number] } | null;
   meta?: { confidence?: "A" | "B" | "C" };
 };
@@ -29,8 +38,13 @@ type BifrostMatch = {
  * so the UI only calls it on submit.
  */
 export async function searchAddresses(q: string, limit = 8): Promise<AddressHit[]> {
+  return (await suggest(q, limit)).hits;
+}
+
+/** Addresses plus, with Bifrost, matching streets for a half-typed input like "Lærkev". */
+export async function suggest(q: string, limit = 8): Promise<{ hits: AddressHit[]; streets: StreetHit[] }> {
   const token = bifrostToken();
-  if (!token) return searchNominatim(q, limit);
+  if (!token) return { hits: await searchNominatim(q, limit), streets: [] };
   try {
     return await searchBifrost(q, limit, token);
   } catch (e) {
@@ -39,7 +53,7 @@ export async function searchAddresses(q: string, limit = 8): Promise<AddressHit[
     // of this process and turn off live suggestions (Nominatim forbids per-keystroke use).
     console.warn(`Bifrost afviste API-nøglen (${e.status}). Bruger Nominatim indtil nøglen er rettet.`);
     keyRejected = true;
-    return searchNominatim(q, limit);
+    return { hits: await searchNominatim(q, limit), streets: [] };
   }
 }
 
@@ -59,7 +73,11 @@ class BifrostAuthError extends Error {
   }
 }
 
-async function searchBifrost(q: string, limit: number, token: string): Promise<AddressHit[]> {
+async function searchBifrost(
+  q: string,
+  limit: number,
+  token: string,
+): Promise<{ hits: AddressHit[]; streets: StreetHit[] }> {
   const res = await fetch(BIFROST, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
@@ -69,19 +87,27 @@ async function searchBifrost(q: string, limit: number, token: string): Promise<A
   if (res.status === 401 || res.status === 403) throw new BifrostAuthError(res.status);
   if (!res.ok) throw new Error(`Bifrost ${res.status}`);
   const { matches } = (await res.json()) as { matches: BifrostMatch[] };
-  // Only addresses (entrance = husnummer, unit = with floor/door); a bare street or town has no point to look up.
-  return matches.flatMap((m) => {
-    if (!m.point || (m.ref.kind !== "entrance" && m.ref.kind !== "unit")) return [];
-    const [x, y] = m.point.coordinates;
-    return [{
-      id: `bifrost:${m.ref.id}`,
-      label: m.result,
-      postnummer: m.components?.postcodes?.[0]?.postcode,
-      point: { x, y },
-      source: "bifrost" as const,
-      confidence: m.meta?.confidence,
-    }];
-  });
+
+  const hits: AddressHit[] = [];
+  const streets: StreetHit[] = [];
+  for (const m of matches) {
+    const pc = m.components?.postcodes?.[0];
+    // entrance = husnummer, unit = with floor/door. Both have a point to look up.
+    if ((m.ref.kind === "entrance" || m.ref.kind === "unit") && m.point) {
+      const [x, y] = m.point.coordinates;
+      hits.push({
+        id: `bifrost:${m.ref.id}`,
+        label: m.result,
+        postnummer: pc?.postcode,
+        point: { x, y },
+        source: "bifrost",
+        confidence: m.meta?.confidence,
+      });
+    } else if (m.ref.kind === "street" && m.components?.street && pc) {
+      streets.push({ id: `bifrost:${m.ref.id}`, label: m.result, street: m.components.street, postnummer: pc.postcode, by: pc.city });
+    }
+  }
+  return { hits, streets };
 }
 
 type NominatimHit = {

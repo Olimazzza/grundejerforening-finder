@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
-import type { AddressHit } from "@/lib/address";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { AddressHit, StreetHit } from "@/lib/address";
 import type { LookupResult, PlanResult } from "@/lib/lookup";
 import type { Evidence, Tier, Verdict } from "@/lib/verdict";
 
@@ -10,25 +10,48 @@ type Props = { autocomplete: boolean; cvrEnabled: boolean };
 export default function Finder({ autocomplete, cvrEnabled }: Props) {
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<AddressHit[]>([]);
+  const [streets, setStreets] = useState<StreetHit[]>([]);
   const [selected, setSelected] = useState<AddressHit | null>(null);
   const [result, setResult] = useState<LookupResult | null>(null);
   const [loading, setLoading] = useState<"search" | "lookup" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const debounce = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const input = useRef<HTMLInputElement>(null);
+  // Answers can arrive out of order while typing; only the newest search may update the list.
+  const searchSeq = useRef(0);
+  // Cursor position to apply once the input shows the new value (set by chooseStreet).
+  const pendingCursor = useRef<number | null>(null);
+
+  useLayoutEffect(() => {
+    const el = input.current;
+    if (pendingCursor.current === null || !el) return;
+    el.focus();
+    el.setSelectionRange(pendingCursor.current, pendingCursor.current);
+    pendingCursor.current = null;
+  }, [query]);
+
+  function clearSuggestions() {
+    searchSeq.current++;
+    setHits([]);
+    setStreets([]);
+  }
 
   async function search(q: string) {
+    const seq = ++searchSeq.current;
     setLoading("search");
     setError(null);
     try {
       const res = await fetch(`/api/address?q=${encodeURIComponent(q)}`);
       const data = await res.json();
+      if (seq !== searchSeq.current) return;
       if (!res.ok) throw new Error(data.error);
       setHits(data.hits);
-      if (!data.hits.length) setError("Ingen adresser fundet.");
+      setStreets(data.streets ?? []);
+      if (!data.hits.length && !data.streets?.length) setError("Ingen adresser fundet.");
     } catch (e) {
-      setError(`Adressesøgning fejlede: ${(e as Error).message}`);
+      if (seq === searchSeq.current) setError(`Adressesøgning fejlede: ${(e as Error).message}`);
     } finally {
-      setLoading(null);
+      if (seq === searchSeq.current) setLoading(null);
     }
   }
 
@@ -37,14 +60,24 @@ export default function Finder({ autocomplete, cvrEnabled }: Props) {
     setQuery(q);
     if (!autocomplete) return;
     clearTimeout(debounce.current);
-    if (q.trim().length < 3) return setHits([]);
+    if (q.trim().length < 3) return clearSuggestions();
     debounce.current = setTimeout(() => search(q), 250);
+  }
+
+  // Picking a street fills in "Lærkevej , 7760 Hurup Thy" with the cursor after the street
+  // name, so typing the number gives "Lærkevej 5 , 7760 Hurup Thy" — which Bifrost resolves.
+  function chooseStreet(s: StreetHit) {
+    clearTimeout(debounce.current);
+    clearSuggestions();
+    setLoading(null);
+    pendingCursor.current = s.street.length + 1;
+    setQuery(`${s.street} , ${s.postnummer} ${s.by}`);
   }
 
   async function choose(hit: AddressHit) {
     clearTimeout(debounce.current);
     setQuery(hit.label);
-    setHits([]);
+    clearSuggestions();
     setSelected(hit);
     setResult(null);
     setError(null);
@@ -77,6 +110,7 @@ export default function Finder({ autocomplete, cvrEnabled }: Props) {
         </label>
         <div className="flex gap-2">
           <input
+            ref={input}
             id="q"
             value={query}
             onChange={(e) => onType(e.target.value)}
@@ -92,7 +126,7 @@ export default function Finder({ autocomplete, cvrEnabled }: Props) {
             Søg
           </button>
         </div>
-        {hits.length > 0 && (
+        {(hits.length > 0 || streets.length > 0) && (
           <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
             {hits.map((h) => (
               <li key={h.id}>
@@ -102,6 +136,19 @@ export default function Finder({ autocomplete, cvrEnabled }: Props) {
                   className="block w-full px-4 py-2.5 text-left text-sm hover:bg-emerald-50 dark:hover:bg-zinc-800"
                 >
                   {h.label}
+                </button>
+              </li>
+            ))}
+            {streets.map((s) => (
+              <li key={s.id}>
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()} // keep focus in the input
+                  onClick={() => chooseStreet(s)}
+                  className="flex w-full items-baseline justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-emerald-50 dark:hover:bg-zinc-800"
+                >
+                  <span>{s.label}</span>
+                  <span className="shrink-0 text-xs text-zinc-500">vælg vej, skriv nummer</span>
                 </button>
               </li>
             ))}
